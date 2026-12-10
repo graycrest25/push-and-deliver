@@ -25,6 +25,10 @@ export default defineConfig({
       url: "http://localhost:4320/sign-in",
       env: {
         BASE_URL: "http://127.0.0.1:4319",
+        REALTIME_BROWSER_ORIGIN: "https://realtime.example.test",
+        ...(!process.env.PND_REAL_MAP && {
+          PUBLIC_GOOGLE_MAPS_API_KEY: "maps-test-key",
+        }),
         NEXT_TELEMETRY_DISABLED: "1",
         ADMIN_TEST_BUILD: "1",
       },

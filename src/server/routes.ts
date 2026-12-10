@@ -1,5 +1,7 @@
 // Native integrations plus historical routes awaiting reconciliation. No arbitrary upstream URLs.
 export const routes: readonly [string, string][] = [
+  ["GET", "/v1/admin/riders/map/states"],
+  ["POST", "/v1/realtime/tickets"],
   ["POST", "/v1/admin/shipping/tariffs/{id}/import-pdf"],
   ["POST", "/v1/admin/geography/tariffs/import-pdf"],
   ["GET", "/v1/admin/game/rules"],

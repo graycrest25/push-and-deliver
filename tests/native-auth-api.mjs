@@ -33,6 +33,7 @@ let records = [],
   badContext = false,
   invalidLogin = false,
   failLogout = false;
+let mapTickets = 0;
 const payoutCorrectionPath =
   "/v1/admin/riders/correction-rider/payout-identity/correction";
 let payoutCorrectionFixture;
@@ -112,6 +113,7 @@ http
       controlDomesticPdf(body);
       controlFeatures(body);
       if (body.reset) {
+        mapTickets = 0;
         resetFeatures();
         resetDashboard();
         resetReads();
@@ -257,6 +259,58 @@ http
       req.headers["x-account-type"] !== "user"
     )
       return error(res, 401, "expired", "Session expired");
+    if (path === "/v1/admin/riders/map/states" && req.method === "GET")
+      return success(res, [
+        {
+          stateId: "Lagos",
+          name: "Lagos",
+          initialBounds: { north: 6.64, south: 6.57, east: 3.4, west: 3.33 },
+        },
+        {
+          stateId: "FCT",
+          name: "FCT",
+          initialBounds: { north: 9.14, south: 8.96, east: 7.54, west: 7.35 },
+        },
+        {
+          stateId: "Oyo",
+          name: "Oyo",
+          initialBounds: { north: 7.49, south: 7.31, east: 4.0, west: 3.82 },
+        },
+      ]);
+    if (
+      path === "/v1/admin/users/offline" &&
+      req.method === "GET" &&
+      new URL(req.url, "http://localhost").searchParams.get("type") === "riders"
+    )
+      return success(res, {
+        uid: "offline",
+        username: "Sample Offline",
+        phoneNumber: "+2348000000000",
+        email: "offline@example.test",
+        verificationStatus: 1,
+        vehicle: { make: "Honda", model: "CB", plateNumber: "TEST-001" },
+      });
+    if (
+      path === "/v1/realtime/tickets" &&
+      req.method === "POST" &&
+      Object.keys(body).length === 0
+    ) {
+      mapTickets++;
+      return success(
+        res,
+        {
+          ticket: `map-ticket-${mapTickets}`,
+          expiresAt: new Date(Date.now() + 30_000).toISOString(),
+          endpoint: "/v1/realtime/map-test",
+          protocol: "pnd.realtime.v1",
+          ...(mapTickets === 1 && {
+            socketUrl:
+              "wss://returned-gateway.example.test/v1/realtime/map-test",
+          }),
+        },
+        201,
+      );
+    }
     if (path === payoutCorrectionPath && payoutCorrectionFixture) {
       const { data, failure, conflict, next } = payoutCorrectionFixture;
       if (req.method === "GET") return success(res, data);

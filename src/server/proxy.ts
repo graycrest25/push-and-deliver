@@ -206,6 +206,7 @@ async function proxyRequest(request: NextRequest, segments: string[]) {
     );
   const url = new URL(base.href.replace(/\/$/, "") + path);
   url.search = request.nextUrl.search;
+  const realtimeTicket = path === "/v1/realtime/tickets";
   const headers = new Headers({ Accept: "application/json" });
   if (
     access &&
@@ -375,7 +376,8 @@ async function proxyRequest(request: NextRequest, segments: string[]) {
       gameRequest ||
       reportReadinessRequest ||
       campaignMutation ||
-      localTypeRequest
+      localTypeRequest ||
+      realtimeTicket
     ) {
       const authorityResponse = await fetch(
         new URL(base.href.replace(/\/$/, "") + "/v2/auth/session"),
@@ -393,7 +395,7 @@ async function proxyRequest(request: NextRequest, segments: string[]) {
       if (!authorityResponse.ok)
         return fail(
           authorityResponse.status === 401 ? 401 : 403,
-          companyPayment ? "forbidden" : "game_access_denied",
+          companyPayment || realtimeTicket ? "forbidden" : "game_access_denied",
           "Unable to verify administrator access. Sign in again.",
         );
       const authority = (await authorityResponse.json()).data;
@@ -409,16 +411,18 @@ async function proxyRequest(request: NextRequest, segments: string[]) {
       )
         return fail(
           403,
-          companyPayment ? "forbidden" : "game_access_denied",
-          companyPayment
-            ? "Only super administrators can access company funds."
-            : gameRequest
-              ? "Only super administrators can manage game rules."
-              : reportReadinessRequest
-                ? "Only super administrators can inspect report coverage or request rebuilds."
-                : localTypeRequest
-                  ? "Only super and regular administrators can manage local shipping types."
-                  : "Only super and regular administrators can manage reward campaigns.",
+          companyPayment || realtimeTicket ? "forbidden" : "game_access_denied",
+          realtimeTicket
+            ? "Only super and regular administrators can open a live rider connection."
+            : companyPayment
+              ? "Only super administrators can access company funds."
+              : gameRequest
+                ? "Only super administrators can manage game rules."
+                : reportReadinessRequest
+                  ? "Only super administrators can inspect report coverage or request rebuilds."
+                  : localTypeRequest
+                    ? "Only super and regular administrators can manage local shipping types."
+                    : "Only super and regular administrators can manage reward campaigns.",
         );
     }
     // Ride cancellation and shipment commands are restricted to super admins.
@@ -653,6 +657,88 @@ async function proxyRequest(request: NextRequest, segments: string[]) {
     }
     if (upstream.headers.get("content-type")?.includes("json")) {
       const data = await upstream.json();
+      if (realtimeTicket && upstream.ok) {
+        const { ticket, expiresAt, endpoint, protocol, socketUrl } =
+          data?.data || {};
+        if (
+          typeof ticket !== "string" ||
+          !ticket ||
+          !Number.isFinite(Date.parse(expiresAt)) ||
+          protocol !== "pnd.realtime.v1"
+        )
+          return fail(
+            502,
+            "invalid_ticket",
+            "The service returned an invalid live connection ticket.",
+          );
+        let socketURL: URL;
+        if (socketUrl === undefined) {
+          // Older gateways return the endpoint path without a browser URL.
+          if (
+            typeof endpoint !== "string" ||
+            !/^\/(?!\/)[^\\?#\s]+$/.test(endpoint)
+          )
+            return fail(
+              502,
+              "invalid_ticket",
+              "The service returned an invalid live connection endpoint.",
+            );
+          const origin = process.env.REALTIME_BROWSER_ORIGIN || "";
+          const socketOrigin = URL.canParse(origin) ? new URL(origin) : null;
+          if (
+            !socketOrigin ||
+            socketOrigin.href !== socketOrigin.origin + "/" ||
+            !["http:", "https:"].includes(socketOrigin.protocol)
+          )
+            return fail(
+              503,
+              "configuration",
+              "The live rider connection is not configured.",
+            );
+          socketURL = new URL(endpoint, socketOrigin);
+          if (socketURL.pathname !== endpoint)
+            return fail(
+              502,
+              "invalid_ticket",
+              "The service returned an invalid live connection endpoint.",
+            );
+          socketURL.protocol =
+            socketOrigin.protocol === "https:" ? "wss:" : "ws:";
+        } else {
+          if (typeof socketUrl !== "string" || !URL.canParse(socketUrl))
+            return fail(
+              502,
+              "invalid_ticket",
+              "The service returned an invalid live connection URL.",
+            );
+          socketURL = new URL(socketUrl);
+        }
+        const secureSocketRequired =
+          production || request.nextUrl.protocol === "https:";
+        if (
+          (socketURL.protocol !== "wss:" &&
+            (secureSocketRequired || socketURL.protocol !== "ws:")) ||
+          socketURL.href !== socketURL.origin + socketURL.pathname
+        )
+          return fail(
+            502,
+            "invalid_ticket",
+            "The service returned an invalid live connection URL.",
+          );
+        return NextResponse.json(
+          {
+            data: {
+              ticket,
+              expiresAt,
+              endpoint,
+              protocol,
+              socketUrl: socketURL.href,
+            },
+            requestId: data.requestId,
+          },
+          { status: upstream.status, headers: responseHeaders },
+        );
+      }
       if (openTicketsOnly && upstream.ok) {
         if (path === supportPath && Array.isArray(data?.data?.items)) {
           data.data.items = data.data.items.filter(

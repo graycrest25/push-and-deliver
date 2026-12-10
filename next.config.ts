@@ -5,6 +5,12 @@ const config: NextConfig = {
     process.env.ADMIN_TEST_BUILD === "1" ? ".next-verification" : ".next",
   poweredByHeader: false,
   devIndicators: false,
+  env: {
+    PUBLIC_GOOGLE_MAPS_API_KEY:
+      process.env.PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
+      process.env.GOOGLE_MAPS_API_KEY?.trim() ||
+      "",
+  },
   async headers() {
     return [
       {

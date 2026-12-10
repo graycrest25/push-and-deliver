@@ -13,6 +13,7 @@ const operations = [
   "/jobs",
   "/files",
   "/riders",
+  "/live-rider-map",
   "/rider-applications",
   "/pricing-audit",
   "/vendors",
