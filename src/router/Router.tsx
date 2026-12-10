@@ -71,6 +71,7 @@ import {
 } from "@/features/admin/native-read-models";
 import { UnavailableAdminFeature } from "@/features/admin/native-operations";
 import { TableStateProvider } from "@/features/admin/table-state";
+import { LiveRiderMap } from "@/features/admin/rider-map/live-rider-map";
 export default function Router() {
   return (
     <BrowserRouter>
@@ -118,6 +119,7 @@ export default function Router() {
                     <Route path="/users" element={<NativeAccounts />} />
                     <Route path="/users/:id" element={<NativeAccount />} />
                     <Route path="/riders" element={<NativeAccounts riders />} />
+                    <Route path="/live-rider-map" element={<LiveRiderMap />} />
                     <Route
                       path="/riders/:id"
                       element={<NativeAccount riders />}

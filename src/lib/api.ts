@@ -29,7 +29,7 @@ export function clearSessionCache() {
     }
   }
 }
-async function refreshSession() {
+async function refreshSession(minValidityMs = 0) {
   if (!refreshing) {
     const refresh = async () => {
       // Another tab may already have rotated the cookies while this tab waited.
@@ -37,10 +37,14 @@ async function refreshSession() {
         cache: "no-store",
       });
       if (current.ok) {
-        localStorage.removeItem("pnd-refresh-started");
-        return true;
-      }
-      if (current.status !== 401)
+        const expiresAt = minValidityMs
+          ? Date.parse((await current.json()).data?.tokenExpiresAt)
+          : Infinity;
+        if (expiresAt > Date.now() + minValidityMs) {
+          localStorage.removeItem("pnd-refresh-started");
+          return true;
+        }
+      } else if (current.status !== 401)
         throw new ApiError(
           current.status,
           "session_unavailable",
@@ -79,6 +83,15 @@ async function refreshSession() {
     });
   }
   return refreshing;
+}
+export async function renewRealtimeSession() {
+  if (await refreshSession(90_000)) return;
+  window.dispatchEvent(new Event("session-expired"));
+  throw new ApiError(
+    401,
+    "session_expired",
+    "Your session has expired. Sign in again.",
+  );
 }
 export async function apiResponse(
   path: string,
@@ -151,6 +164,7 @@ export async function api<T = RecordData>(
     path === "/v1/users/me" ||
     path.startsWith("/v1/shipping/local-types") ||
     path.startsWith("/v1/config/mobile") ||
+    path === "/v1/realtime/tickets" ||
     /^\/v1\/(admin\/(users|riders|fees|pricing|shipments|rides|shipping|geography|audit|reports|coupons|config|support|withdrawals|jobs|referrals|analytics|notifications)|shipments|assets|media)(\/|\?|$)/.test(
       path,
     ) ||

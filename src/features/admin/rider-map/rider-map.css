@@ -1,0 +1,150 @@
+.rider-map [data-status="online"] {
+  --rider-color: var(--success);
+  --rider-soft: var(--success-soft);
+}
+
+.rider-map [data-status="stale_gps"] {
+  --rider-color: var(--warning);
+  --rider-soft: var(--warning-soft);
+}
+
+.rider-map [data-status="offline"] {
+  --rider-color: var(--muted-foreground);
+  --rider-soft: var(--muted);
+}
+
+.rider-map-frame {
+  height: clamp(22rem, 63svh, 44rem);
+}
+
+.rider-map-list ul {
+  max-height: 19rem;
+  overflow-y: auto;
+}
+
+.rider-map-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.rider-map-filter:hover,
+.rider-map-filter[aria-pressed="true"] {
+  border-color: var(--rider-color);
+  background: var(--rider-soft);
+}
+
+.rider-map-filter[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--rider-color);
+}
+
+.rider-map-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--rider-color, var(--muted-foreground));
+}
+
+.rider-map-row-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: var(--rider-soft);
+  color: var(--rider-color);
+}
+
+.rider-map-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.rider-map-pin,
+.rider-map-cluster {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  translate: -50% -50%;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rider-map-pin {
+  width: 42px;
+  height: 42px;
+  background: transparent;
+  border: 0;
+}
+
+.rider-map-bike {
+  width: auto;
+  height: 36px;
+  max-width: none;
+  user-select: none;
+  rotate: var(--bike-rotation, 180deg);
+  transition: rotate 270ms ease-out;
+  filter: contrast(1.16) saturate(1.14);
+}
+
+[data-status="stale_gps"] > .rider-map-bike {
+  filter: grayscale(1) sepia(0.9) saturate(2.3) contrast(1.22);
+}
+
+[data-status="offline"] > .rider-map-bike {
+  filter: grayscale(1) contrast(0.92);
+}
+
+.rider-map-cluster {
+  gap: 0.2rem;
+  min-width: 42px;
+  height: 36px;
+  padding-inline: 0.55rem;
+  border: 2px solid white;
+  border-radius: 999px;
+  box-shadow: 0 2px 5px rgb(25 36 58 / 35%);
+  background: var(--rider-color, #445caa);
+  color: var(--card);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.rider-map-cluster:not([data-status]) {
+  color: white;
+}
+
+.rider-map-pin:focus-visible,
+.rider-map-cluster:focus-visible,
+.rider-map-filter:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .rider-map-list {
+    height: clamp(22rem, 63svh, 44rem);
+  }
+
+  .rider-map-list ul {
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider-map-bike {
+    transition: none;
+  }
+}

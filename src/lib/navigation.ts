@@ -95,6 +95,12 @@ export const navigation: NavigationItem[] = [
     group: "Operations",
   },
   {
+    title: "Live rider map",
+    url: "/live-rider-map",
+    icon: IconMapPin,
+    group: "Operations",
+  },
+  {
     title: "Support tickets",
     url: "/support-tickets",
     icon: IconHeadset,
