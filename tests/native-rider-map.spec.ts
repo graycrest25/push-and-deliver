@@ -127,6 +127,11 @@ async function mockGateway(page: Page) {
     (ws) => {
       ws.onMessage((raw) => {
         const message: Message = JSON.parse(String(raw));
+        // Match the gateway request ID rule before acknowledging any command.
+        if (!/^[A-Za-z0-9._:-]{8,128}$/.test(message.id)) {
+          ws.close({ code: 1008, reason: "invalid request ID" });
+          return;
+        }
         messages.push(message);
         if (message.type === "authenticate") {
           ws.send(
@@ -167,10 +172,13 @@ test("live map renders the current viewport, moves bikes and recovers with a fre
     "wss://returned-gateway.example.test/v1/realtime/map-test",
   );
   expect(messages[0]).toMatchObject({
+    id: "rider-map-auth-1",
     type: "authenticate",
     data: { ticket: "map-ticket-1" },
   });
+  expect(subscriptions[0].message.id).toBe("rider-map-map-request-2");
   expect(subscriptions[0].message.data).toMatchObject({
+    subscriptionId: "map-view-1",
     stateId: "Lagos",
     bounds: initialBounds,
     zoom: 12,
@@ -198,6 +206,7 @@ test("live map renders the current viewport, moves bikes and recovers with a fre
     1000,
   );
   expect(messages[2]).toMatchObject({
+    id: "rider-map-unsubscribe-3",
     type: "unsubscribe",
     data: { subscriptionId: subscriptions[0].message.data.subscriptionId },
   });

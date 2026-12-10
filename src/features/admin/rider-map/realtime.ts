@@ -79,6 +79,7 @@ export function connectRiderMap(
   let lastSubscribe = -Infinity;
   let nextSubscribe = 0;
   let serial = 0;
+  let subscriptionSerial = 0;
   let reconnectTimer: number | undefined;
   let subscribeTimer: number | undefined;
   let renewalTimer: number | undefined;
@@ -86,7 +87,7 @@ export function connectRiderMap(
   let slowTimer: number | undefined;
   let lostTimer: number | undefined;
 
-  const id = (prefix: string) => `${prefix}-${++serial}`;
+  const id = (prefix: string) => `rider-map-${prefix}-${++serial}`;
   const backoff = () =>
     Math.min(
       30_000,
@@ -164,7 +165,7 @@ export function connectRiderMap(
       return;
     }
     dropView();
-    const subscriptionId = id("map-view");
+    const subscriptionId = `map-view-${++subscriptionSerial}`;
     const requestId = id("map-request");
     active = { id: subscriptionId, requestId, viewport: wanted, view: null };
     const { stateId, zoom, bounds } = wanted;
